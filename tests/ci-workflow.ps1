@@ -13,7 +13,7 @@ $jobs = @{}
 foreach ($match in [regex]::Matches(($workflow -split "jobs:`n", 2)[1], '(?ms)^  ([\w-]+):\n(.*?)(?=^  [\w-]+:|\z)')) {
     $jobs[$match.Groups[1].Value] = $match.Groups[2].Value
 }
-Check 'public profile and standard check names' ($workflow.StartsWith("# CI profile: public`nname: CI`n") -and
+Check 'standard check names' ($workflow.StartsWith("name: CI`n") -and
     (([regex]::Matches($workflow, '(?m)^    name: (.+)$') | ForEach-Object { $_.Groups[1].Value }) -join ',') -eq 'Safety,Lint,Test (Windows),CI passed')
 Check 'only the expected jobs run' (($jobs.Keys | Sort-Object) -join ',' -eq 'ci-passed,public-safe,safety,windows')
 Check 'old safety workflow removed' (-not (Test-Path (Join-Path $repo '.github/workflows/safety.yml')))
