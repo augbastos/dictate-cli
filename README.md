@@ -171,7 +171,8 @@ installed Claude Code. CI reports `Safety`, `Lint`, `Test (Windows)`, and `CI pa
 The required checks are `Safety` and `CI passed`. `Safety` runs on pull requests
 using the base revision's policy; `CI passed` requires every job to succeed,
 allowing only `Safety` to be skipped outside pull requests. A change to the checks
-themselves waits in `Owner approval` for the maintainer's approval.
+themselves waits in `Owner approval` for the maintainer's approval; that job is skipped
+for any other change.
 
 ## More
 

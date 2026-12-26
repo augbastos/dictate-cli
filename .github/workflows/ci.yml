@@ -129,10 +129,10 @@ jobs:
         shell: pwsh
         run: if (git status --porcelain) { git status; throw 'working tree changed' }
 
-  # Keep the next two jobs last: Safety compares them, so a change here cannot remove its own approval.
   owner-approval:
     name: Owner approval
     # Safety leaves this change to the owner. Once every other job has passed, it waits for the approval.
+    # Safety also compares this job, itself and "CI passed" with the base: a change cannot remove its own approval.
     needs: [safety, public-safe, windows]
     if: needs.safety.outputs.needs_owner == 'true'
     runs-on: ubuntu-latest
