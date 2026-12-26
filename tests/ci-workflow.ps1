@@ -14,8 +14,8 @@ foreach ($match in [regex]::Matches(($workflow -split "jobs:`n", 2)[1], '(?ms)^ 
     $jobs[$match.Groups[1].Value] = $match.Groups[2].Value
 }
 Check 'standard check names' ($workflow.StartsWith("name: CI`n") -and
-    (([regex]::Matches($workflow, '(?m)^    name: (.+)$') | ForEach-Object { $_.Groups[1].Value }) -join ',') -eq 'Safety,Lint,Test (Windows),CI passed')
-Check 'only the expected jobs run' (($jobs.Keys | Sort-Object) -join ',' -eq 'ci-passed,public-safe,safety,windows')
+    (([regex]::Matches($workflow, '(?m)^    name: (.+)$') | ForEach-Object { $_.Groups[1].Value }) -join ',') -eq 'Safety,Lint,Test (Windows),Owner approval,CI passed')
+Check 'only the expected jobs run' (($jobs.Keys | Sort-Object) -join ',' -eq 'ci-passed,owner-approval,public-safe,safety,windows')
 Check 'old safety workflow removed' (-not (Test-Path (Join-Path $repo '.github/workflows/safety.yml')))
 Check 'triggers retained' ($workflow.Contains("  push:`n    branches: [main]") -and
     $workflow.Contains('types: [opened, synchronize, reopened, ready_for_review]') -and $workflow.Contains('  workflow_dispatch:'))
@@ -40,8 +40,12 @@ Check 'pinned scanner and base rules fail closed' ($policy.Contains('/v8.21.2/gi
     $policy.Contains('5bc41815076e6ed6ef8fbecc9d9b75bcae31f39029ceb55da08086315316e3ba') -and
     $policy.Contains('set -euo pipefail') -and $policy.Contains('.previous_filename') -and
     $policy.Contains('safety-critical.txt?ref=$BASE') -and $policy.Contains('invalid critical-path rule'))
-Check 'gate needs every other job and always runs' ($jobs['ci-passed'].Contains('needs: [safety, public-safe, windows]') -and
+Check 'gate needs every other job and always runs' ($jobs['ci-passed'].Contains('needs: [safety, public-safe, windows, owner-approval]') -and
     $jobs['ci-passed'].Contains('if: always()'))
+Check 'an owner change waits for the approval once every other job passed' (
+    $safety.Contains('needs_owner: ${{ steps.policy.outputs.needs_owner }}') -and
+    $jobs['owner-approval'].Contains("`n    needs: [safety, public-safe, windows]`n    if: needs.safety.outputs.needs_owner == 'true'`n") -and
+    $jobs['owner-approval'].Contains("`n    environment:`n      name: owner-approval`n"))
 Check 'Windows runtime, cache and parallel runner retained' ($jobs['windows'].Contains('runs-on: windows-latest') -and
     $jobs['windows'].Contains("node-version: '24'") -and $jobs['windows'].Contains('cache-dependency-path: .github/ci/package-lock.json') -and
     $jobs['windows'].Contains('run: ./tests/ci.ps1'))
